@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synq - Complete Media Streaming Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #eee;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #00b4db, #0083b0, #00b4db);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: rgba(0,0,0,0.5);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .panel-switcher {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .panel-btn {
+            padding: 12px 28px;
+            font-size: 1em;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            background: #2c3e50;
+            color: white;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .panel-btn.active {
+            background: linear-gradient(90deg, #00b4db, #0083b0);
+            box-shadow: 0 5px 20px rgba(0, 180, 219, 0.4);
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .transaction-card { border-left: 5px solid #00b4db; }
+        .trigger-card { border-left: 5px solid #f39c12; }
+        .conflict-card { border-left: 5px solid #e74c3c; }
+        .query-card { border-left: 5px solid #2ecc71; }
+        .table-card { border-left: 5px solid #9b59b6; }
+
+        h3 {
+            margin-bottom: 15px;
+            color: #00b4db;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #00b4db;
+            padding-bottom: 10px;
+        }
+
+        .badge {
+            background: #00b4db;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.7em;
+        }
+        .badge-trigger { background: #f39c12; }
+        .badge-conflict { background: #e74c3c; }
+        .badge-acid { background: #2ecc71; }
+        .badge-query { background: #9b59b6; }
+
+        select, input, button {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: none;
+            background: #2c3e50;
+            color: white;
+            font-size: 0.95em;
+            margin: 5px;
+        }
+
+        button {
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: scale(1.02);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary { background: #3498db; }
+        .btn-acid { background: linear-gradient(90deg, #00b4db, #0083b0); }
+        .btn-trigger { background: #f39c12; }
+        .btn-conflict { background: #e74c3c; }
+        .btn-query { background: #9b59b6; }
+        .btn-table { background: #1abc9c; }
+        .btn-danger { background: #c0392b; }
+
+        .result-area {
+            background: #0a0a1a;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            overflow-x: auto;
+            max-height: 350px;
+            overflow-y: auto;
+            border: 1px solid #2c3e50;
+        }
+
+        .success { color: #2ecc71; font-weight: bold; }
+        .error { color: #e74c3c; font-weight: bold; }
+        .info { color: #3498db; }
+        .warning { color: #f39c12; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85em;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        th {
+            color: #00b4db;
+            background: rgba(0,0,0,0.3);
+        }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+
+        .full-width { width: 100%; margin-bottom: 10px; }
+
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 20px 40px;
+            border-radius: 20px;
+            display: none;
+            z-index: 1000;
+            font-size: 1.2em;
+        }
+
+        hr {
+            border-color: rgba(255,255,255,0.1);
+            margin: 10px 0;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .panel-btn { padding: 8px 16px; font-size: 0.9em; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎵 Synq Media Streaming Platform</h1>
+            <p>Complete Database Management System | Music | Podcast | Audiobook | Live Sessions</p>
+            <div class="stats-bar">
+                <div class="stat">🎭 4 Triggers</div>
+                <div class="stat">⚡ 3 ACID Transactions</div>
+                <div class="stat">⚠️ 3 Isolation Conflicts</div>
+                <div class="stat">📊 15 SQL Queries</div>
+                <div class="stat">📁 25+ Tables</div>
+            </div>
+        </header>
+
+        <div class="panel-switcher">
+            <button class="panel-btn active" data-panel="user">👤 User Panel</button>
+            <button class="panel-btn" data-panel="creator">🎨 Creator Panel</button>
+            <button class="panel-btn" data-panel="admin">🛡️ Admin Panel</button>
+            <button class="panel-btn" data-panel="queries">📊 SQL Queries</button>
+            <button class="panel-btn" data-panel="tables">📁 Tables Viewer</button>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- USER PANEL -->
+        <!-- ============================================ -->
+        <div id="user-panel" class="panel active">
+            <h2>👤 User Dashboard</h2>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>📋 Select User <span class="badge">Dynamic from DB</span></h3>
+                    <select id="user-select" class="full-width">
+                        <option value="">Loading users...</option>
+                    </select>
+                    <button id="load-user" class="btn-primary">Load User Info</button>
+                    <div id="user-info" class="result-area">Select a user to load details</div>
+                </div>
+
+                <div class="card transaction-card">
+                    <h3>💰 Upgrade to Premium <span class="badge badge-acid">ACID: Atomicity</span></h3>
+                    <p><small>All 3 operations succeed OR none happen: Update user + Create subscription + Record payment</small></p>
+                    <button id="upgrade-premium" class="btn-acid">🚀 Upgrade to Premium</button>
+                    <div id="atomicity-result" class="result-area"></div>
+                </div>
+
+                <div class="card transaction-card">
+                    <h3>🎧 Stream Content <span class="badge badge-acid">ACID: Consistency</span></h3>
+                    <p><small>Maintains business rule: Royalty = 70% of revenue</small></p>
+                    <select id="stream-content-select" class="full-width">
+                        <option value="1001">Shake It Off - Taylor Swift</option>
+                        <option value="1002">Blinding Lights - The Weeknd</option>
+                        <option value="1006">Tum Hi Ho - Arijit Singh</option>
+                        <option value="2001">Elon Musk Interview - Joe Rogan</option>
+                        <option value="3001">Harry Potter Ch.1 - J.K. Rowling</option>
+                        <option value="4004">Arijit Singh Live Concert</option>
+                    </select>
+                    <button id="stream-content" class="btn-acid">▶️ Stream Now</button>
+                    <div id="consistency-result" class="result-area"></div>
+                </div>
+
+                <div class="card">
+                    <h3>📈 Trending Music</h3>
+                    <button id="browse-trending" class="btn-primary">Show Top 5 Trending</button>
+                    <div id="trending-content" class="result-area"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- CREATOR PANEL -->
+        <!-- ============================================ -->
+        <div id="creator-panel" class="panel">
+            <h2>🎨 Creator Dashboard</h2>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>📋 Select Creator <span class="badge">Dynamic from DB</span></h3>
+                    <select id="creator-select" class="full-width">
+                        <option value="">Loading creators...</option>
+                    </select>
+                    <button id="load-creator" class="btn-primary">Load Creator Info</button>
+                    <div id="creator-info" class="result-area">Select a creator to load details</div>
+                </div>
+
+                <div class="card transaction-card">
+                    <h3>💰 Request Payout <span class="badge badge-acid">ACID: Durability</span></h3>
+                    <p><small>Once committed, changes persist: Create batch + Deduct wallet + Record settlement</small></p>
+                    <div class="form-row">
+                        <label>Amount ($):</label>
+                        <input type="number" id="payout-amount" placeholder="Enter amount" step="0.01">
+                    </div>
+                    <button id="request-payout" class="btn-acid">💸 Process Payout</button>
+                    <div id="durability-result" class="result-area"></div>
+                </div>
+
+                <div class="card trigger-card">
+                    <h3>🛡️ Wallet Protection <span class="badge-trigger">TRIGGER 4: trg_prevent_negative_balance</span></h3>
+                    <p><small>Prevents wallet balance from going negative. Try withdrawing more than balance!</small></p>
+                    <div class="form-row">
+                        <label>Withdraw ($):</label>
+                        <input type="number" id="withdraw-amount" placeholder="Enter amount to withdraw">
+                    </div>
+                    <button id="test-negative" class="btn-trigger">⚠️ Test Negative Balance</button>
+                    <div id="negative-result" class="result-area"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- ADMIN PANEL -->
+        <!-- ============================================ -->
+        <div id="admin-panel" class="panel">
+            <h2>🛡️ Admin Dashboard</h2>
+            <div class="grid-2">
+                <div class="card trigger-card">
+                    <h3>🚫 Block Inactive Users <span class="badge-trigger">TRIGGER 1: trg_block_inactive_stream</span></h3>
+                    <p><small>Prevents suspended/inactive users from streaming content</small></p>
+                    <select id="inactive-user-select" class="full-width">
+                        <option value="1">User 1 - Amit Sharma (Active)</option>
+                        <option value="2">User 2 - Emma Johnson (Active)</option>
+                        <option value="6">User 6 - James Wilson (Active)</option>
+                        <option value="15">User 15 - Ananya Rao (INACTIVE - Should BLOCK)</option>
+                    </select>
+                    <select id="test-content-select" class="full-width">
+                        <option value="1001">Shake It Off</option>
+                        <option value="1002">Blinding Lights</option>
+                    </select>
+                    <button id="test-inactive-user" class="btn-trigger">🎵 Test Stream</button>
+                    <div id="trigger1-result" class="result-area"></div>
+                </div>
+                <!-- TRIGGER 2: Credit Wallet After Stream -->
+                <div class="card trigger-card">
+                    <h3>💰 Auto-Credit Wallet <span class="badge-trigger">TRIGGER 2: trg_credit_wallet_after_stream</span></h3>
+                    <p><small>AFTER INSERT ON stream - Automatically credits creator's wallet when content is streamed</small></p>
+                    <div class="form-row">
+                        <select id="trigger2-user-select">
+                            <option value="1">User 1 - Amit Sharma</option>
+                            <option value="2">User 2 - Emma Johnson</option>
+                            <option value="3">User 3 - Rahul Mehta</option>
+                            <option value="4">User 4 - Carlos Rodriguez</option>
+                            <option value="5">User 5 - Pooja Singh</option>
+                        </select>
+                        <select id="trigger2-content-select">
+                            <option value="1001">Shake It Off (Taylor Swift)</option>
+                            <option value="1002">Blinding Lights (The Weeknd)</option>
+                            <option value="1006">Tum Hi Ho (Arijit Singh)</option>
+                            <option value="2001">Elon Musk Interview (Joe Rogan)</option>
+                            <option value="3001">Harry Potter Ch.1 (J.K. Rowling)</option>
+                        </select>
+                    </div>
+                    <button id="test-trigger2" class="btn-trigger">🎵 Stream Content (Triggers Auto-Credit)</button>
+                    <div id="trigger2-result" class="result-area"></div>
+                </div>
+                <div class="card trigger-card">
+                    <h3>⏰ Auto-Expire Subscription <span class="badge-trigger">TRIGGER 3: trg_auto_expire_subscription</span></h3>
+                    <p><small>Automatically expires subscriptions when end date passes</small></p>
+                    <button id="check-expired" class="btn-trigger">Check Expired Subscriptions</button>
+                    <div id="trigger3-result" class="result-area"></div>
+                </div>
+
+                <div class="card trigger-card">
+                    <h3>📋 Trigger Audit Log</h3>
+                    <button id="view-trigger-log" class="btn-primary">View All Trigger Logs</button>
+                    <div id="trigger-log" class="result-area"></div>
+                </div>
+
+                <div class="card conflict-card">
+                    <h3>⚠️ Conflict 1: Dirty Read <span class="badge-conflict">Write-Read (WR) Conflict</span></h3>
+                    <p><small>T2 reads uncommitted data from T1, then T1 rolls back</small></p>
+                    <button id="demo-dirty-read" class="btn-conflict">📖 Demo Dirty Read</button>
+                    <div id="conflict1-result" class="result-area"></div>
+                </div>
+
+                <div class="card conflict-card">
+                    <h3>⚠️ Conflict 2: Lost Update <span class="badge-conflict">Write-Write (WW) Conflict</span></h3>
+                    <p><small>T2 overwrites T1's update - T1's changes are LOST</small></p>
+                    <button id="demo-lost-update" class="btn-conflict">📖 Demo Lost Update</button>
+                    <div id="conflict2-result" class="result-area"></div>
+                </div>
+
+                <div class="card conflict-card">
+                    <h3>⚠️ Conflict 3: Unrepeatable Read <span class="badge-conflict">Read-Write (RW) Conflict</span></h3>
+                    <p><small>T1 reads different values during its execution</small></p>
+                    <button id="demo-unrepeatable" class="btn-conflict">📖 Demo Unrepeatable Read</button>
+                    <div id="conflict3-result" class="result-area"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- SQL QUERIES PANEL -->
+        <!-- ============================================ -->
+        <div id="queries-panel" class="panel">
+            <h2>📊 All 15 SQL Queries</h2>
+            <div class="grid-2">
+                <div class="card query-card">
+                    <h3>📝 Query 1-5</h3>
+                    <button id="run-queries-1-5" class="btn-query">Run Queries 1-5</button>
+                    <div id="queries-1-5" class="result-area"></div>
+                </div>
+                <div class="card query-card">
+                    <h3>📝 Query 6-10</h3>
+                    <button id="run-queries-6-10" class="btn-query">Run Queries 6-10</button>
+                    <div id="queries-6-10" class="result-area"></div>
+                </div>
+                <div class="card query-card">
+                    <h3>📝 Query 11-15</h3>
+                    <button id="run-queries-11-15" class="btn-query">Run Queries 11-15</button>
+                    <div id="queries-11-15" class="result-area"></div>
+                </div>
+                <div class="card query-card">
+                    <h3>🎯 Run All 15 Queries</h3>
+                    <button id="run-all-queries" class="btn-acid">Run ALL Queries</button>
+                    <div id="all-queries-result" class="result-area"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================ -->
+        <!-- TABLES VIEWER PANEL -->
+        <!-- ============================================ -->
+        <div id="tables-panel" class="panel">
+            <h2>📁 Database Tables Viewer</h2>
+            <div class="grid-2">
+                <div class="card table-card">
+                    <h3>📋 Select Table</h3>
+                    <select id="table-select" class="full-width">
+                        <option value="user">👤 user</option>
+                        <option value="creator">🎨 creator</option>
+                        <option value="content">🎵 content</option>
+                        <option value="stream">📡 stream</option>
+                        <option value="wallet">💰 wallet</option>
+                        <option value="advertisement">📢 advertisement</option>
+                        <option value="ad_impression">👁️ ad_impression</option>
+                        <option value="subscription_plan">📅 subscription_plan</option>
+                        <option value="user_subscription">📝 user_subscription</option>
+                        <option value="payment">💳 payment</option>
+                        <option value="royalty">👑 royalty</option>
+                        <option value="settlement_batch">📦 settlement_batch</option>
+                        <option value="wallet_settlement">💸 wallet_settlement</option>
+                        <option value="album">💿 album</option>
+                        <option value="music_track">🎶 music_track</option>
+                        <option value="podcast_series">🎙️ podcast_series</option>
+                        <option value="podcast_episode">📻 podcast_episode</option>
+                        <option value="audiobook">📚 audiobook</option>
+                        <option value="audiobook_chapter">📖 audiobook_chapter</option>
+                        <option value="live_session">🔴 live_session</option>
+                        <option value="genre">🏷️ genre</option>
+                        <option value="device">📱 device</option>
+                        <option value="playlist">📜 playlist</option>
+                        <option value="follow">❤️ follow</option>
+                        <option value="contributor">👥 contributor</option>
+                        <option value="advertiser">🏢 advertiser</option>
+                        <option value="trigger_log">📋 trigger_log</option>
+                    </select>
+                    <button id="view-table" class="btn-table">View Table Data</button>
+                    <div id="table-data" class="result-area"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading" class="loading">⏳ Processing...</div>
+
+    <script>
+        const API = 'http://localhost:3000/api';
+
+        function showLoading() { document.getElementById('loading').style.display = 'flex'; }
+        function hideLoading() { document.getElementById('loading').style.display = 'none'; }
+
+        async function apiCall(endpoint, options = {}) {
+            showLoading();
+            try {
+                const response = await fetch(`${API}${endpoint}`, options);
+                const result = await response.json();
+                hideLoading();
+                return result;
+            } catch (error) {
+                hideLoading();
+                console.error(error);
+                return { success: false, error: error.message };
+            }
+        }
+
+        // Panel switching
+        document.querySelectorAll('.panel-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.panel-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                document.getElementById(`${btn.dataset.panel}-panel`).classList.add('active');
+            });
+        });
+
+        // ============================================
+        // Load All Users from Database
+        // ============================================
+        async function loadAllUsers() {
+            const result = await apiCall('/users');
+            if (result.success) {
+                const select = document.getElementById('user-select');
+                select.innerHTML = '';
+                result.data.forEach(user => {
+                    const option = document.createElement('option');
+                    option.value = user.UserID;
+                    option.textContent = `${user.Name} (${user.AccountType} - ${user.Country}) [${user.Status}]`;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        // Load All Creators from Database
+        async function loadAllCreators() {
+            const result = await apiCall('/creators');
+            if (result.success) {
+                const select = document.getElementById('creator-select');
+                select.innerHTML = '';
+                result.data.forEach(creator => {
+                    const option = document.createElement('option');
+                    option.value = creator.CreatorID;
+                    option.textContent = `${creator.Name} (${creator.Role} - ${creator.Status})`;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        // ============================================
+        // USER PANEL
+        // ============================================
+        document.getElementById('load-user').onclick = async () => {
+            const userId = document.getElementById('user-select').value;
+            if (!userId) { alert('Select a user first'); return; }
+            const result = await apiCall(`/user/${userId}`);
+            if (result.success) {
+                const u = result.data;
+                document.getElementById('user-info').innerHTML = `
+                    <table>
+                        <tr><th>Name</th><td>${u.Name}</td></tr>
+                        <tr><th>Email</th><td>${u.Email}</td></tr>
+                        <tr><th>Country</th><td>${u.Country}</td></tr>
+                        <tr><th>Account Type</th><td class="${u.AccountType === 'Premium' ? 'success' : 'info'}">${u.AccountType}</td></tr>
+                        <tr><th>Status</th><td class="${u.Status === 'Active' ? 'success' : 'error'}">${u.Status}</td></tr>
+                    </table>
+                `;
+            } else {
+                document.getElementById('user-info').innerHTML = `<span class="error">${result.error}</span>`;
+            }
+        };
+
+        document.getElementById('upgrade-premium').onclick = async () => {
+            const userId = document.getElementById('user-select').value;
+            if (!userId) { alert('Select a user first'); return; }
+            const result = await apiCall('/atomicity/upgrade', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId })
+            });
+            document.getElementById('atomicity-result').innerHTML = result.success 
+                ? `<span class="success">✅ ${result.message}</span>`
+                : `<span class="error">❌ ${result.error}</span>`;
+            if (result.success) document.getElementById('load-user').click();
+        };
+
+        document.getElementById('stream-content').onclick = async () => {
+            const userId = document.getElementById('user-select').value;
+            const contentId = document.getElementById('stream-content-select').value;
+            if (!userId) { alert('Select a user first'); return; }
+            const result = await apiCall('/consistency/stream', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId, content_id: contentId })
+            });
+            if (result.success) {
+                document.getElementById('consistency-result').innerHTML = `
+                    <span class="success">✅ ${result.message}</span><br>
+                    📊 Revenue Generated: $${result.data.revenue}<br>
+                    👑 Royalty (70%): $${result.data.royalty}
+                `;
+            } else {
+                document.getElementById('consistency-result').innerHTML = `<span class="error">❌ ${result.error}</span>`;
+            }
+        };
+
+        document.getElementById('browse-trending').onclick = async () => {
+            const result = await apiCall('/content');
+            if (result.success) {
+                let html = '<table><tr><th>Title</th><th>Type</th><th>Popularity</th></tr>';
+                result.data.slice(0, 10).forEach(item => {
+                    html += `<tr><td>${item.Title}</td><td>${item.ContentType}</td><td>${item.PopularityScore}</td></tr>`;
+                });
+                html += '</table>';
+                document.getElementById('trending-content').innerHTML = html;
+            }
+        };
+
+        // ============================================
+        // CREATOR PANEL
+        // ============================================
+        document.getElementById('load-creator').onclick = async () => {
+            const creatorId = document.getElementById('creator-select').value;
+            if (!creatorId) { alert('Select a creator first'); return; }
+            const result = await apiCall(`/creator/${creatorId}`);
+            if (result.success) {
+                const c = result.data;
+                document.getElementById('creator-info').innerHTML = `
+                    <table>
+                        <tr><th>Name</th><td>${c.Name}</td></tr>
+                        <tr><th>Role</th><td>${c.Role}</td></tr>
+                        <tr><th>Region</th><td>${c.Region}</td></tr>
+                        <tr><th>Wallet Balance</th><td class="success">${c.Currency} ${c.Balance}</td></tr>
+                        <tr><th>Status</th><td class="${c.Status === 'Approved' ? 'success' : 'warning'}">${c.Status}</td></tr>
+                    </table>
+                `;
+            }
+        };
+
+        document.getElementById('request-payout').onclick = async () => {
+            const creatorId = document.getElementById('creator-select').value;
+            const amount = document.getElementById('payout-amount').value;
+            if (!creatorId) { alert('Select a creator first'); return; }
+            if (!amount || amount <= 0) { alert('Enter a valid amount'); return; }
+            const result = await apiCall('/durability/payout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ creator_id: creatorId, amount })
+            });
+            document.getElementById('durability-result').innerHTML = result.success 
+                ? `<span class="success">✅ ${result.message}</span>`
+                : `<span class="error">❌ ${result.error}</span>`;
+            if (result.success) document.getElementById('load-creator').click();
+        };
+
+        document.getElementById('test-negative').onclick = async () => {
+            const creatorId = document.getElementById('creator-select').value;
+            const amount = document.getElementById('withdraw-amount').value;
+            if (!creatorId) { alert('Select a creator first'); return; }
+            if (!amount || amount <= 0) { alert('Enter a valid amount'); return; }
+            const result = await apiCall('/trigger/prevent-negative', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ creator_id: creatorId, amount })
+            });
+            document.getElementById('negative-result').innerHTML = result.success 
+                ? `<span class="success">✅ ${result.message}<br>🔔 Trigger: ${result.trigger}</span>`
+                : `<span class="error">🚫 ${result.error}<br>🔔 Trigger: ${result.trigger}</span>`;
+            if (result.success) document.getElementById('load-creator').click();
+        };
+
+        // ============================================
+        // ADMIN PANEL - Triggers
+        // ============================================
+        document.getElementById('test-inactive-user').onclick = async () => {
+            const userId = document.getElementById('inactive-user-select').value;
+            const contentId = document.getElementById('test-content-select').value;
+            const result = await apiCall('/trigger/block-inactive', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user_id: userId, content_id: contentId })
+            });
+            document.getElementById('trigger1-result').innerHTML = result.success 
+                ? `<span class="success">✅ ${result.message}<br>🔔 Trigger: ${result.trigger}</span>`
+                : `<span class="error">🚫 ${result.error}<br>🔔 Trigger: ${result.trigger}</span>`;
+        };
+
+        document.getElementById('check-expired').onclick = async () => {
+            const result = await apiCall('/trigger/expired-subscriptions');
+            if (result.success && result.data.length > 0) {
+                let html = '<table><tr><th>User</th><th>Subscription ID</th><th>End Date</th><th>Status</th></tr>';
+                result.data.forEach(item => {
+                    html += `<tr><td>${item.Name}</td><td>${item.SubscriptionID}</td><td>${item.EndDate}</td><td class="error">${item.Status}</td></tr>`;
+                });
+                html += '</table>';
+                document.getElementById('trigger3-result').innerHTML = html;
+            } else {
+                document.getElementById('trigger3-result').innerHTML = '<span class="info">No expired subscriptions found</span>';
+            }
+        };
+
+        document.getElementById('view-trigger-log').onclick = async () => {
+            const result = await apiCall('/trigger/logs');
+            if (result.success && result.data.length > 0) {
+                let html = '<table><tr><th>Trigger</th><th>Event</th><th>Message</th><th>Time</th><th>Status</th></tr>';
+                result.data.slice(0, 15).forEach(item => {
+                    html += `<tr><td>${item.TriggerName}</td><td>${item.EventType}</td><td>${item.Message.substring(0, 50)}...</td><td>${item.FiredAt}</td><td class="${item.Status === 'OK' ? 'success' : 'error'}">${item.Status}</td></tr>`;
+                });
+                html += '</table>';
+                document.getElementById('trigger-log').innerHTML = html;
+            } else {
+                document.getElementById('trigger-log').innerHTML = '<span class="info">No trigger logs found</span>';
+            }
+        };
+
+        // ============================================
+        // ADMIN PANEL - Conflicts
+        // ============================================
+        document.getElementById('demo-dirty-read').onclick = async () => {
+            const result = await apiCall('/conflict/dirty-read', { method: 'POST' });
+            if (result.success) {
+                const d = result.data;
+                document.getElementById('conflict1-result').innerHTML = `
+                    <div class="warning">⚠️ CONFLICT TYPE: ${d.conflict_type}</div><hr>
+                    📊 Initial Balance: $${d.initial_balance}<br>
+                    🔴 T1: Updated balance +1000 (UNCOMMITTED)<br>
+                    🟡 T2: Read balance = <span class="error">$${d.dirty_read_value}</span> (DIRTY READ - uncommitted!)<br>
+                    🔴 T1: ROLLED BACK - changes never happened<br>
+                    ✅ Final Balance: $${d.final_balance}<br>
+                    <div class="error">⚠️ PROBLEM: ${d.problem}</div>
+                `;
+            }
+        };
+
+        document.getElementById('demo-lost-update').onclick = async () => {
+            const result = await apiCall('/conflict/lost-update', { method: 'POST' });
+            if (result.success) {
+                const d = result.data;
+                document.getElementById('conflict2-result').innerHTML = `
+                    <div class="warning">⚠️ CONFLICT TYPE: ${d.conflict_type}</div><hr>
+                    📊 Initial Balance: $${d.initial_balance}<br>
+                    🔵 T1 read: $${d.t1_read}<br>
+                    🟢 T2 read: $${d.t2_read} (concurrent)<br>
+                    🔵 T1 updated to: $${d.t1_update} (+500)<br>
+                    🟢 T2 updated to: $${d.t2_update} (+300)<br>
+                    ✅ Final Balance: <span class="error">$${d.final_balance}</span><br>
+                    Expected if serial: $${d.expected_if_serial}<br>
+                    <div class="error">⚠️ PROBLEM: ${d.problem}</div>
+                `;
+            }
+        };
+
+        document.getElementById('demo-unrepeatable').onclick = async () => {
+            const result = await apiCall('/conflict/unrepeatable-read', { method: 'POST' });
+            if (result.success) {
+                const d = result.data;
+                document.getElementById('conflict3-result').innerHTML = `
+                    <div class="warning">⚠️ CONFLICT TYPE: ${d.conflict_type}</div><hr>
+                    📊 Initial Balance: $${d.initial_balance}<br>
+                    🔵 T1 FIRST read: <span class="info">$${d.first_read}</span><br>
+                    🟢 T2 updates balance: +100 and COMMITS<br>
+                    🔵 T1 SECOND read: <span class="error">$${d.second_read}</span><br>
+                    Difference: $${d.difference}<br>
+                    <div class="error">⚠️ PROBLEM: ${d.problem}</div>
+                `;
+            }
+        };
+
+        // ============================================
+        // SQL QUERIES
+        // ============================================
+        async function runQuery(queryNum, sql) {
+            return await apiCall(`/query/${queryNum}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sql })
+            });
+        }
+
+        document.getElementById('run-all-queries').onclick = async () => {
+            const result = await apiCall('/queries/all');
+            if (result.success) {
+                let html = '';
+                for (const [key, value] of Object.entries(result.data)) {
+                    html += `<div class="info"><strong>${key.toUpperCase()}:</strong></div>`;
+                    if (Array.isArray(value)) {
+                        if (value.length > 0) {
+                            html += '<table style="width:100%"><tr>';
+                            Object.keys(value[0]).forEach(k => html += `<th>${k}</th>`);
+                            html += '</tr>';
+                            value.slice(0, 5).forEach(row => {
+                                html += '<tr>';
+                                Object.values(row).forEach(v => html += `<td>${v}</td>`);
+                                html += '</tr>';
+                            });
+                            html += '</table>';
+                        } else {
+                            html += '<div class="info">No results</div>';
+                        }
+                    } else {
+                        html += `<div>${JSON.stringify(value)}</div>`;
+                    }
+                    html += '<hr>';
+                }
+                document.getElementById('all-queries-result').innerHTML = html;
+            } else {
+                document.getElementById('all-queries-result').innerHTML = `<span class="error">${result.error}</span>`;
+            }
+        };
+
+        // Simple query runners for 1-5, 6-10, 11-15
+        document.getElementById('run-queries-1-5').onclick = async () => {
+            const result = await apiCall('/queries/all');
+            if (result.success) {
+                let html = '';
+                const keys = ['q1', 'q2', 'q3', 'q4', 'q5'];
+                for (const key of keys) {
+                    html += `<div class="info"><strong>${key.toUpperCase()}:</strong></div>`;
+                    const value = result.data[key];
+                    if (Array.isArray(value) && value.length > 0) {
+                        html += '<table style="width:100%"><tr>';
+                        Object.keys(value[0]).forEach(k => html += `<th>${k}</th>`);
+                        html += '</tr>';
+                        value.slice(0, 3).forEach(row => {
+                            html += '<tr>';
+                            Object.values(row).forEach(v => html += `<td>${v}</td>`);
+                            html += '</tr>';
+                        });
+                        html += '</table>';
+                    } else {
+                        html += `<div>${JSON.stringify(value)}</div>`;
+                    }
+                    html += '<hr>';
+                }
+                document.getElementById('queries-1-5').innerHTML = html;
+            }
+        };
+
+        document.getElementById('run-queries-6-10').onclick = async () => {
+            const result = await apiCall('/queries/all');
+            if (result.success) {
+                let html = '';
+                const keys = ['q6', 'q7', 'q8', 'q9', 'q10'];
+                for (const key of keys) {
+                    html += `<div class="info"><strong>${key.toUpperCase()}:</strong></div>`;
+                    const value = result.data[key];
+                    if (Array.isArray(value) && value.length > 0) {
+                        html += '<table style="width:100%"><tr>';
+                        Object.keys(value[0]).forEach(k => html += `<th>${k}</th>`);
+                        html += '</tr>';
+                        value.slice(0, 3).forEach(row => {
+                            html += '<tr>';
+                            Object.values(row).forEach(v => html += `<td>${v}</td>`);
+                            html += '</tr>';
+                        });
+                        html += '</table>';
+                    } else {
+                        html += `<div>${JSON.stringify(value)}</div>`;
+                    }
+                    html += '<hr>';
+                }
+                document.getElementById('queries-6-10').innerHTML = html;
+            }
+        };
+
+        document.getElementById('run-queries-11-15').onclick = async () => {
+            const result = await apiCall('/queries/all');
+            if (result.success) {
+                let html = '';
+                const keys = ['q11', 'q12', 'q13', 'q14', 'q15'];
+                for (const key of keys) {
+                    html += `<div class="info"><strong>${key.toUpperCase()}:</strong></div>`;
+                    const value = result.data[key];
+                    if (Array.isArray(value) && value.length > 0) {
+                        html += '<table style="width:100%"><tr>';
+                        Object.keys(value[0]).forEach(k => html += `<th>${k}</th>`);
+                        html += '</tr>';
+                        value.slice(0, 3).forEach(row => {
+                            html += '<tr>';
+                            Object.values(row).forEach(v => html += `<td>${v}</td>`);
+                            html += '</tr>';
+                        });
+                        html += '</table>';
+                    } else {
+                        html += `<div>${JSON.stringify(value)}</div>`;
+                    }
+                    html += '<hr>';
+                }
+                document.getElementById('queries-11-15').innerHTML = html;
+            }
+        };
+
+        // ============================================
+        // TABLES VIEWER
+        // ============================================
+        document.getElementById('view-table').onclick = async () => {
+            const tableName = document.getElementById('table-select').value;
+            const result = await apiCall(`/table/${tableName}`);
+            if (result.success && result.data.length > 0) {
+                let html = '<table style="width:100%"><tr>';
+                Object.keys(result.data[0]).forEach(k => html += `<th>${k}</th>`);
+                html += '</tr>';
+                result.data.slice(0, 20).forEach(row => {
+                    html += '<tr>';
+                    Object.values(row).forEach(v => html += `<td>${v === null ? 'NULL' : v}</td>`);
+                    html += '</tr>';
+                });
+                html += '</table>';
+                if (result.data.length > 20) html += '<div class="info">Showing 20 of ' + result.data.length + ' rows</div>';
+                document.getElementById('table-data').innerHTML = html;
+            } else {
+                document.getElementById('table-data').innerHTML = '<span class="info">No data found in this table</span>';
+            }
+        };
+
+        // ============================================
+        // Initialize - Load dynamic data
+        // ============================================
+        loadAllUsers();
+        loadAllCreators();
+    </script>
+</body>
+</html>
